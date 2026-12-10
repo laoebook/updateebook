@@ -1,0 +1,1606 @@
+<!DOCTYPE html>
+<html lang="lo">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ຮ້ານປື້ມລາວອອນລາຍ — Lao Online Bookstore</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Lao:wght@300;400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <!-- Supabase JS v2 (Optional: ໃສ່ URL + Anon Key ໃນ SUPABASE_CONFIG ດ້ານລຸ່ມເພື່ອໃຫ້ລູກຄ້າທຸກຄົນເຫັນຂໍ້ມູນອອນລາຍ) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans Lao"', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            brandOrange: {
+              50: '#fff7ed', 100: '#ffedd5', 200: '#fed7aa', 400: '#fb923c',
+              500: '#f97316', 600: '#ea580c', 700: '#c2410c',
+            },
+            brandBlue: {
+              50: '#f0f9ff', 100: '#e0f2fe', 200: '#bae6fd', 500: '#0ea5e9',
+              600: '#0284c7', 700: '#0369a1', 800: '#1e40af', 900: '#1e3a8a',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Noto Sans Lao', 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+    .hero-gradient {
+      background: linear-gradient(135deg, #0284c7 0%, #1e3a8a 52%, #f97316 100%);
+    }
+    .book-card {
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .book-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 18px 32px -12px rgba(2, 132, 199, 0.2), 0 10px 18px -10px rgba(249, 115, 22, 0.16);
+    }
+    .book-sheet {
+      background: linear-gradient(to right, #f1f5f9 0%, #ffffff 4%, #ffffff 96%, #f1f5f9 100%);
+      box-shadow:
+        inset 14px 0 18px -16px rgba(15, 23, 42, 0.28),
+        0 14px 30px -12px rgba(15, 23, 42, 0.22);
+    }
+    @keyframes pageFlipIn {
+      0% { opacity: 0; transform: translateX(18px) rotateY(-6deg); }
+      100% { opacity: 1; transform: translateX(0) rotateY(0deg); }
+    }
+    .page-flip-anim {
+      animation: pageFlipIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-800">
+  <script>
+    if (window.pdfjsLib) {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+  </script>
+
+  <!-- ==================== 1. TOP NAVBAR ==================== -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-wrap items-center justify-between gap-3 py-3">
+        <button type="button" onclick="resetAndScrollTop()" class="flex items-center gap-2.5 text-left group focus:outline-none">
+          <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-brandOrange-500 to-brandBlue-600 text-white flex items-center justify-center shadow-md group-hover:scale-105 transition-transform shrink-0">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+            </svg>
+          </div>
+          <div>
+            <span id="nav-store-name" class="block text-base sm:text-xl font-extrabold text-brandBlue-900 leading-tight">
+              ຮ້ານປື້ມລາວອອນລາຍ
+            </span>
+            <span id="nav-sync-badge" class="hidden sm:block text-[11px] text-slate-500">
+              PDF &amp; E-Book • ອ່ານຟຣີ • ອ່ານ 1 ໜ້າ ຈ່າຍກ່ອນ
+            </span>
+          </div>
+        </button>
+
+        <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+          <label for="nav-category-select" class="sr-only">ເລືອກໝວດໝູ່ປື້ມ</label>
+          <select
+            id="nav-category-select"
+            onchange="handleNavbarCategoryChange(event)"
+            class="px-3 py-2 rounded-xl border border-brandBlue-200 bg-brandBlue-50/70 text-brandBlue-900 text-xs sm:text-sm font-bold outline-none focus:border-brandBlue-500 cursor-pointer"
+          >
+            <option value="ທັງໝົດ">ໝວດໝູ່: ທັງໝົດ</option>
+            <option value="ທຸລະກິດ">ທຸລະກິດ</option>
+            <option value="ການສຶກສາ">ການສຶກສາ</option>
+            <option value="ນິຍາຍ">ນິຍາຍ</option>
+            <option value="ອ່ານຟຣີ">ອ່ານຟຣີ</option>
+            <option value="ອື່ນໆ">ອື່ນໆ</option>
+          </select>
+
+          <button
+            type="button"
+            onclick="openCartModal()"
+            class="px-3.5 py-2 rounded-xl bg-brandOrange-500 hover:bg-brandOrange-600 text-white text-xs sm:text-sm font-bold shadow-sm transition-all flex items-center gap-1.5"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+            </svg>
+            <span>ກະຕ່າ</span>
+            <span id="nav-cart-count" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-xs font-extrabold bg-brandBlue-900 text-white">0</span>
+          </button>
+
+          <button
+            type="button"
+            onclick="openAdminModal()"
+            class="px-3.5 py-2 rounded-xl bg-brandBlue-600 hover:bg-brandBlue-700 text-white text-xs sm:text-sm font-bold shadow-sm transition-all flex items-center gap-1.5"
+          >
+            <span>ຫຼັງບ້ານ (Admin)</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div id="toast-box" class="fixed bottom-5 right-5 z-[70] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- ==================== MAIN STOREFRONT ==================== -->
+  <main class="flex-1">
+    <section class="hero-gradient text-white relative overflow-hidden">
+      <div class="absolute inset-0 bg-slate-950/15 pointer-events-none"></div>
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 relative z-10">
+        <div class="max-w-3xl space-y-4">
+          <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/15 border border-white/25 text-xs sm:text-sm font-semibold">
+            <span class="w-2 h-2 rounded-full bg-brandOrange-300"></span>
+            <span>ຮ້ານປື້ມດິຈິຕອນ &amp; PDF ອອນລາຍ</span>
+          </span>
+          <h1 class="text-2xl sm:text-4xl lg:text-5xl font-extrabold leading-tight">
+            ອ່ານປື້ມຄຸນນະພາບໄດ້ທັນທີ ທັງແບບ <span class="text-brandOrange-200">ອ່ານຟຣີ</span> ແລະ <span class="text-sky-200">ອ່ານ 1 ໜ້າ ຈ່າຍກ່ອນ</span>
+          </h1>
+          <p class="text-sm sm:text-base text-sky-50 leading-relaxed">
+            ເລືອກເບິ່ງລາຍການປື້ມ, ເປີດອ່ານແບບປື້ມເທິງໂທລະສັບໄດ້ທັງປັດໜ້າແລະກົດປຸ່ມ, ເພີ່ມປື້ມໃສ່ກະຕ່າ ແລະ ແຈ້ງສັ່ງຊື້ / ໂອນເງິນຜ່ານ WhatsApp ໄດ້ສະດວກ.
+          </p>
+          <div class="flex flex-wrap items-center gap-3 pt-2">
+            <a href="#catalog-grid-section" class="px-5 py-3 rounded-xl bg-brandOrange-500 hover:bg-brandOrange-600 text-white font-bold text-sm shadow-lg transition-all">
+              ເລືອກເບິ່ງປື້ມທັງໝົດ
+            </a>
+            <button type="button" onclick="openAdminModal()" class="px-5 py-3 rounded-xl bg-white/15 hover:bg-white/25 border border-white/30 text-white font-bold text-sm transition-all">
+              ເປີດລະບົບຫຼັງບ້ານ (ອັບໂລດປື້ມ)
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="catalog-grid-section" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm mb-7 flex flex-col md:flex-row gap-3.5 items-stretch md:items-center justify-between">
+        <div class="relative flex-1">
+          <svg class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+          <input
+            type="text"
+            id="catalog-search-input"
+            oninput="renderCatalog()"
+            placeholder="ຄົ້ນຫາຊື່ປື້ມ, ຜູ້ຂຽນ ຫຼື ໝວດໝູ່..."
+            class="w-full pl-11 pr-4 py-2.5 rounded-xl border border-slate-200 focus:border-brandBlue-500 focus:ring-2 focus:ring-brandBlue-200 outline-none text-sm"
+          />
+        </div>
+        <div class="flex items-center gap-3 px-1">
+          <button type="button" onclick="refreshFromSource()" class="text-xs font-bold text-brandBlue-700 hover:underline">
+            ↻ ໂຫຼດຂໍ້ມູນໃໝ່
+          </button>
+          <div class="text-xs sm:text-sm text-slate-600 font-semibold">
+            ລາຍການປື້ມ: <span id="catalog-count" class="text-brandBlue-700 font-extrabold">0</span> ເຫຼັ້ມ
+          </div>
+        </div>
+      </div>
+
+      <div id="books-catalog-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"></div>
+
+      <div id="catalog-empty" class="hidden bg-white rounded-3xl border border-dashed border-slate-300 p-12 text-center">
+        <p class="text-base font-bold text-slate-700 mb-1">ບໍ່ພົບປື້ມທີ່ຕົງກັບການຄົ້ນຫາ</p>
+        <p class="text-xs sm:text-sm text-slate-500 mb-4">ລອງປ່ຽນຄຳຄົ້ນຫາ ຫຼື ເລືອກໝວດໝູ່ "ທັງໝົດ"</p>
+        <button type="button" onclick="resetFilters()" class="px-4 py-2 rounded-xl bg-brandBlue-600 text-white text-xs sm:text-sm font-bold hover:bg-brandBlue-700">
+          ສະແດງປື້ມທັງໝົດ
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="bg-slate-900 text-slate-300 py-7 border-t border-slate-800 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs sm:text-sm">
+      <div>
+        <strong id="footer-store-name" class="text-white">ຮ້ານປື້ມລາວອອນລາຍ</strong>
+        <span class="mx-2 text-slate-600">•</span>
+        <span id="footer-mode-text">GitHub Pages Ready</span>
+      </div>
+      <div class="text-slate-400">ລະບົບຫຼັງບ້ານ Admin</div>
+    </div>
+  </footer>
+
+  <!-- ==================== 4. INTERACTIVE BOOK READER MODAL ==================== -->
+  <div id="reader-modal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-0 sm:p-5">
+    <div class="bg-white sm:rounded-3xl w-full max-w-4xl h-full sm:h-auto sm:max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200">
+      <div class="px-4 sm:px-6 py-3.5 bg-gradient-to-r from-brandBlue-900 via-brandBlue-700 to-brandOrange-600 text-white flex items-center justify-between gap-3 shrink-0">
+        <div class="min-w-0">
+          <h3 id="reader-title" class="text-sm sm:text-lg font-extrabold truncate">ຊື່ປື້ມ</h3>
+          <p id="reader-meta" class="text-xs text-sky-100 truncate">ຜູ້ຂຽນ • ໂໝດການອ່ານ</p>
+        </div>
+        <button type="button" onclick="closeReaderModal()" class="p-2 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold shrink-0">✕</button>
+      </div>
+
+      <div class="px-3 sm:px-6 py-2.5 bg-slate-100 border-b border-slate-200 flex items-center justify-between gap-2 text-xs sm:text-sm shrink-0">
+        <button type="button" id="reader-prev-btn" onclick="stepReaderPage(-1)" class="px-3.5 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 font-bold disabled:opacity-40">
+          ← ໜ້າກ່ອນ
+        </button>
+        <div class="text-center">
+          <span class="font-extrabold text-slate-800">
+            ໜ້າ <span id="reader-page-num">1</span> / <span id="reader-page-total">1</span>
+          </span>
+          <span id="reader-mode-label" class="hidden sm:inline-block ml-2 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-brandOrange-100 text-brandOrange-700">
+            ໂໝດການອ່ານ
+          </span>
+        </div>
+        <button type="button" id="reader-next-btn" onclick="stepReaderPage(1)" class="px-3.5 py-2 rounded-xl bg-brandBlue-600 text-white hover:bg-brandBlue-700 font-bold disabled:opacity-40">
+          ໜ້າຖັດໄປ →
+        </button>
+      </div>
+
+      <div id="reader-stage" class="flex-1 overflow-y-auto p-3 sm:p-6 bg-slate-200/80 flex flex-col items-center justify-start select-none">
+        <div id="reader-flip-wrapper" class="w-full flex flex-col items-center page-flip-anim">
+          <canvas id="reader-pdf-canvas" class="hidden max-w-full rounded-xl shadow-lg bg-white"></canvas>
+          <div id="reader-page-card" class="hidden w-full max-w-2xl book-sheet rounded-2xl border border-slate-200 p-5 sm:p-8 space-y-4"></div>
+
+          <div id="reader-paywall-card" class="hidden w-full max-w-xl rounded-3xl bg-gradient-to-br from-brandBlue-900 via-brandBlue-800 to-brandOrange-700 text-white p-6 sm:p-7 shadow-2xl border border-white/15 space-y-5">
+            <div class="space-y-1.5">
+              <span class="inline-block px-3 py-1 rounded-full bg-brandOrange-500 text-white text-xs font-extrabold">
+                ສິ້ນສຸດໜ້າທົດລອງອ່ານ (1 ໜ້າ)
+              </span>
+              <h4 id="paywall-title" class="text-lg sm:text-2xl font-extrabold leading-snug">ຊື່ປື້ມ</h4>
+              <p class="text-sm text-sky-100">
+                ລາຄາປື້ມ: <strong id="paywall-price" class="text-brandOrange-200 text-base">0 ກີບ</strong>
+              </p>
+            </div>
+
+            <div class="bg-white/10 rounded-2xl p-4 text-xs sm:text-sm border border-white/15 space-y-3">
+              <div id="paywall-bank-info" class="whitespace-pre-line leading-relaxed"></div>
+              <div id="paywall-qr-box" class="hidden pt-2 border-t border-white/15 flex items-center gap-3.5">
+                <img id="paywall-qr-img" src="" alt="QR Code ຮັບເງິນ" class="w-24 h-24 rounded-xl bg-white p-1.5 object-contain shrink-0 border border-white/30" />
+                <div class="text-xs text-sky-50 space-y-1">
+                  <div class="font-extrabold text-brandOrange-200">ສະແກນ QR Code ເພື່ອໂອນເງິນ</div>
+                  <div id="paywall-account-summary" class="leading-relaxed"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-3">
+              <button type="button" id="paywall-whatsapp-btn" class="flex-1 py-3.5 px-5 rounded-xl bg-brandOrange-500 hover:bg-brandOrange-600 text-white font-extrabold text-sm shadow-lg transition-all">
+                ແຈ້ງການຈ່າຍຜ່ານ WhatsApp
+              </button>
+              <button type="button" onclick="unlockCurrentBookForSession()" class="py-3.5 px-4 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-xs sm:text-sm border border-white/25 transition-all">
+                ປົດລັອກອ່ານ
+              </button>
+            </div>
+          </div>
+        </div>
+        <p class="sm:hidden text-[11px] text-slate-600 mt-3">💡 ປັດຊ້າຍ / ຂວາ ທີ່ໜ້າປື້ມເພື່ອປ່ຽນໜ້າໄດ້</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 5. SHOPPING CART MODAL ==================== -->
+  <div id="cart-modal" class="fixed inset-0 z-50 hidden bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white rounded-3xl w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200">
+      <div class="px-5 py-4 bg-gradient-to-r from-brandBlue-800 to-brandOrange-600 text-white flex items-center justify-between shrink-0">
+        <h3 class="text-base sm:text-lg font-extrabold">ກະຕ່າສິນຄ້າ &amp; ສັ່ງຊື້ຜ່ານ WhatsApp</h3>
+        <button type="button" onclick="closeCartModal()" class="p-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white font-bold">✕</button>
+      </div>
+
+      <div id="cart-items-list" class="flex-1 overflow-y-auto p-5 space-y-3"></div>
+
+      <div class="px-5 py-3 bg-brandBlue-50/80 border-t border-brandBlue-100 flex items-center justify-between gap-3">
+        <div class="text-xs text-slate-700 space-y-0.5 min-w-0">
+          <div class="font-extrabold text-brandBlue-900">ຂໍ້ມູນບັນຊີຮັບໂອນເງິນ</div>
+          <div id="cart-payment-summary" class="truncate"></div>
+        </div>
+        <img id="cart-qr-thumb" src="" alt="QR" class="hidden w-12 h-12 rounded-lg bg-white p-1 border border-slate-200 object-contain shrink-0" />
+      </div>
+
+      <form id="cart-order-form" onsubmit="submitWhatsAppCartOrder(event)" class="p-5 bg-slate-50 border-t border-slate-200 space-y-3 shrink-0">
+        <div class="flex items-center justify-between text-base font-extrabold text-slate-900 pb-1">
+          <span>ຍອດລວມທັງໝົດ:</span>
+          <span id="cart-total-amount" class="text-brandOrange-600">0 ກີບ</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <input type="text" id="order-customer-name" required placeholder="ຊື່ລູກຄ້າ *" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm outline-none focus:border-brandBlue-500" />
+          <input type="text" id="order-customer-phone" required placeholder="ເບີໂທ / WhatsApp *" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm outline-none focus:border-brandBlue-500" />
+        </div>
+        <input type="text" id="order-customer-note" placeholder="ໝາຍເຫດ..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm outline-none focus:border-brandBlue-500" />
+        <button type="submit" class="w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-brandOrange-500 to-brandOrange-600 hover:from-brandOrange-600 hover:to-brandOrange-700 text-white font-extrabold text-sm shadow-md transition-all">
+          ສົ່ງຄຳສັ່ງຊື້ໄປ WhatsApp
+        </button>
+        <button type="button" onclick="notifyWhatsAppPaymentFromCart()" class="w-full py-3 px-5 rounded-xl bg-brandBlue-700 hover:bg-brandBlue-800 text-white font-extrabold text-xs sm:text-sm shadow-sm transition-all">
+          ແຈ້ງການຈ່າຍຜ່ານ WhatsApp (ພ້ອມຂໍ້ມູນບັນຊີ / QR)
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== 6. ADMIN DASHBOARD MODAL ==================== -->
+  <div id="admin-modal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-2 sm:p-5">
+    <div class="bg-white rounded-3xl w-full max-w-6xl max-h-[94vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200">
+      <div class="px-5 py-4 bg-gradient-to-r from-brandBlue-900 via-brandBlue-800 to-brandOrange-700 text-white flex items-center justify-between gap-3 shrink-0">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-brandOrange-200">Admin Dashboard</span>
+          <h3 class="text-lg sm:text-xl font-extrabold">ລະບົບຫຼັງບ້ານຈັດການປື້ມ, PDF &amp; ຖານຂໍ້ມູນ</h3>
+        </div>
+        <button type="button" onclick="closeAdminModal()" class="p-2 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold">✕</button>
+      </div>
+
+      <div id="admin-auth-gate" class="p-6 sm:p-10 flex-1 flex items-center justify-center">
+        <form onsubmit="verifyAdminLogin(event)" class="w-full max-w-md bg-slate-50 rounded-3xl p-6 border border-slate-200 space-y-4">
+          <h4 class="text-lg font-extrabold text-brandBlue-900">ປ້ອນລະຫັດຜ່ານເຂົ້າລະບົບຫຼັງບ້ານ</h4>
+          <p class="text-xs sm:text-sm text-slate-600">
+            ລະຫັດຜ່ານເລີ່ມຕົ້ນແມ່ນ <code class="font-bold text-brandOrange-600">admin123</code>
+          </p>
+          <input type="password" id="admin-pass-input" required placeholder="ປ້ອນລະຫັດຜ່ານ Admin..." class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white focus:border-brandBlue-500 outline-none text-sm" />
+          <p id="admin-pass-error" class="hidden text-xs font-bold text-rose-600">ລະຫັດຜ່ານບໍ່ຖືກຕ້ອງ!</p>
+          <button type="submit" class="w-full py-3 rounded-xl bg-brandBlue-600 hover:bg-brandBlue-700 text-white font-bold text-sm shadow-sm">
+            ເຂົ້າສູ່ລະບົບຫຼັງບ້ານ
+          </button>
+        </form>
+      </div>
+
+      <div id="admin-workspace" class="hidden flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 bg-slate-50">
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-brandBlue-200 shadow-sm grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+          <div class="lg:col-span-8 space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="admin-backend-badge" class="px-2.5 py-0.5 rounded-md text-xs font-extrabold bg-brandBlue-600 text-white">
+                Local IndexedDB Mode
+              </span>
+              <h4 class="text-sm sm:text-base font-extrabold text-brandBlue-900">ສະຖານະການເກັບຂໍ້ມູນ &amp; ການສະແດງຜົນໃຫ້ລູກຄ້າ</h4>
+            </div>
+            <p id="admin-backend-desc" class="text-xs text-slate-600 leading-relaxed">
+              ປັດຈຸບັນກຳລັງໃຊ້ IndexedDB ໃນເຄື່ອງນີ້. ຖ້າຕ້ອງການໃຫ້ລູກຄ້າທຸກຄົນທີ່ເປີດລິ້ງ GitHub Pages ເຫັນຂໍ້ມູນທີ່ອັບໂລດທັນທີ ໃຫ້ໃສ່ <code>SUPABASE_URL</code> ແລະ <code>SUPABASE_ANON_KEY</code> ໃນໂຄດດ້ານລຸ່ມ.
+            </p>
+          </div>
+          <div class="lg:col-span-4 bg-brandBlue-50/70 rounded-xl p-3.5 border border-brandBlue-100 text-xs space-y-1">
+            <div>ປື້ມທັງໝົດ: <strong id="admin-stat-books" class="text-brandBlue-900">0</strong> ເຫຼັ້ມ</div>
+            <div>ຂະໜາດປະມານ: <strong id="admin-stat-size" class="text-brandOrange-700">0 MB</strong></div>
+            <div>ເບີ WhatsApp: <strong id="admin-stat-wa" class="text-slate-800">-</strong></div>
+          </div>
+        </div>
+
+        <!-- Store Config -->
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-3">
+          <h4 class="text-sm sm:text-base font-extrabold text-brandBlue-900">ຕັ້ງຄ່າຮ້ານ, ເບີ WhatsApp &amp; ບັນຊີຮັບເງິນ</h4>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">ຊື່ຮ້ານ</label>
+              <input type="text" id="cfg-store-name" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm outline-none focus:border-brandBlue-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">ເບີ WhatsApp</label>
+              <input type="text" id="cfg-whatsapp" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm outline-none focus:border-brandBlue-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">ຊື່ທະນາຄານ</label>
+              <input type="text" id="cfg-bank-name" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm outline-none focus:border-brandBlue-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">ຊື່ບັນຊີ</label>
+              <input type="text" id="cfg-account-name" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm outline-none focus:border-brandBlue-500" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 pt-1">
+            <div class="lg:col-span-7 space-y-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">ເລກບັນຊີ</label>
+                <input type="text" id="cfg-account-number" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm outline-none focus:border-brandBlue-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">ຂໍ້ມູນການໂອນເພີ່ມເຕີມ</label>
+                <input type="text" id="cfg-payment" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm outline-none focus:border-brandBlue-500" />
+              </div>
+            </div>
+
+            <div class="lg:col-span-5 p-3.5 rounded-2xl bg-brandBlue-50/60 border border-brandBlue-200 flex items-center justify-between gap-3">
+              <div class="space-y-2 min-w-0 flex-1">
+                <label class="block text-xs font-bold text-brandBlue-900">ຮູບ QR Code ຮັບເງິນ</label>
+                <input type="file" id="cfg-qr-file" accept="image/*" onchange="onAdminQrFileChange(event)" class="block w-full text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:font-bold file:bg-brandBlue-600 file:text-white cursor-pointer" />
+                <button type="button" onclick="removeAdminQrCode()" class="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-[11px] font-bold">
+                  ລຶບຮູບ QR Code
+                </button>
+              </div>
+              <div class="w-24 h-24 rounded-xl bg-white border border-slate-300 flex items-center justify-center overflow-hidden shrink-0">
+                <img id="cfg-qr-preview" src="" alt="QR Preview" class="hidden w-full h-full object-contain p-1" />
+                <span id="cfg-qr-empty" class="text-[11px] text-slate-400 font-bold text-center px-1">ບໍ່ມີ QR</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <button type="button" onclick="saveStoreConfig()" class="px-4 py-2 rounded-xl bg-brandBlue-600 hover:bg-brandBlue-700 text-white text-xs sm:text-sm font-bold">
+              ບັນທຶກການຕັ້ງຄ່າຮ້ານ
+            </button>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="exportCatalogJSON()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold">
+                Export JSON
+              </button>
+              <label class="px-3.5 py-2 rounded-xl bg-brandOrange-500 hover:bg-brandOrange-600 text-white text-xs font-bold cursor-pointer">
+                Import JSON
+                <input type="file" accept="application/json,.json" onchange="importCatalogJSON(event)" class="hidden" />
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Change Password -->
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-brandOrange-200 shadow-sm space-y-3">
+          <h4 class="text-sm sm:text-base font-extrabold text-brandBlue-900">ປ່ຽນລະຫັດຜ່ານລະບົບຫຼັງບ້ານ</h4>
+          <form onsubmit="changeAdminPassword(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">ລະຫັດປັດຈຸບັນ *</label>
+              <input type="password" id="pwd-current-input" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm outline-none focus:border-brandBlue-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">ລະຫັດໃໝ່ *</label>
+              <input type="password" id="pwd-new-input" required minlength="4" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm outline-none focus:border-brandBlue-500" />
+            </div>
+            <div class="flex gap-2">
+              <div class="flex-1">
+                <label class="block text-xs font-bold text-slate-700 mb-1">ຢືນຢັນລະຫັດໃໝ່ *</label>
+                <input type="password" id="pwd-confirm-input" required minlength="4" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm outline-none focus:border-brandBlue-500" />
+              </div>
+              <button type="submit" class="px-4 py-2 rounded-xl bg-brandOrange-500 hover:bg-brandOrange-600 text-white text-xs sm:text-sm font-bold shrink-0">
+                ປ່ຽນລະຫັດ
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Book Form & Manage List -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <form id="admin-book-form" onsubmit="saveBookFromAdmin(event)" class="lg:col-span-6 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h4 id="admin-form-heading" class="text-base sm:text-lg font-extrabold text-brandBlue-900">+ ເພີ່ມປື້ມໃໝ່</h4>
+              <button type="button" id="admin-cancel-edit-btn" onclick="resetAdminBookForm()" class="hidden text-xs font-bold text-brandOrange-600 hover:underline">
+                ຍົກເລີກ
+              </button>
+            </div>
+
+            <input type="hidden" id="admin-book-id" />
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">ຊື່ປື້ມ *</label>
+                <input type="text" id="admin-book-title" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:border-brandBlue-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">ຜູ້ຂຽນ *</label>
+                <input type="text" id="admin-book-author" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:border-brandBlue-500" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">ໝວດໝູ່ *</label>
+                <select id="admin-book-category" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm outline-none focus:border-brandBlue-500">
+                  <option value="ທຸລະກິດ">ທຸລະກິດ</option>
+                  <option value="ການສຶກສາ">ການສຶກສາ</option>
+                  <option value="ນິຍາຍ">ນິຍາຍ</option>
+                  <option value="ອ່ານຟຣີ">ອ່ານຟຣີ</option>
+                  <option value="ອື່ນໆ">ອື່ນໆ</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">ລາຄາ (ກີບ)</label>
+                <input type="number" id="admin-book-price" min="0" step="1000" value="45000" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:border-brandBlue-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">ໂໝດການອ່ານ *</label>
+                <select id="admin-book-mode" onchange="handleReadModeSelect()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm outline-none focus:border-brandBlue-500">
+                  <option value="paywall_1_page">ອ່ານ 1 ໜ້າ ຈ່າຍກ່ອນ</option>
+                  <option value="free">ອ່ານຟຣີ (Free)</option>
+                  <option value="full_pdf">PDF ເຕັມ (Full PDF)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+              <label class="block text-xs font-bold text-slate-800">ຮູບໜ້າປົກ (Upload ຫຼື ໃສ່ URL)</label>
+              <input type="file" id="admin-cover-file" accept="image/*" onchange="onAdminCoverFileChange(event)" class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:font-bold file:bg-brandBlue-100 file:text-brandBlue-800 cursor-pointer" />
+              <input type="url" id="admin-cover-url" oninput="onAdminCoverUrlInput(event)" placeholder="https://..." class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs outline-none focus:border-brandBlue-500" />
+            </div>
+
+            <div class="p-3.5 rounded-2xl bg-brandOrange-50/60 border border-brandOrange-200 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <label class="text-xs font-bold text-brandOrange-900">ໄຟລ໌ PDF (Upload ຫຼື ໃສ່ URL)</label>
+                <span id="admin-pdf-status" class="text-[11px] font-bold text-brandOrange-700">ຍັງບໍ່ມີໄຟລ໌ PDF</span>
+              </div>
+              <input type="file" id="admin-pdf-file" accept="application/pdf,.pdf" onchange="onAdminPdfFileChange(event)" class="block w-full text-xs text-slate-700 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:font-bold file:bg-brandOrange-500 file:text-white cursor-pointer" />
+              <input type="url" id="admin-pdf-url" oninput="onAdminPdfUrlInput(event)" placeholder="https://.../book.pdf" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs outline-none focus:border-brandOrange-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">
+                ເນື້ອຫາໜ້າຕົວຢ່າງ / ຂໍ້ຄວາມປື້ມ (ແຍກແຕ່ລະໜ້າດ້ວຍ <code class="bg-slate-100 px-1 rounded">---</code>)
+              </label>
+              <textarea id="admin-book-pages-text" rows="4" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm outline-none focus:border-brandBlue-500"></textarea>
+            </div>
+
+            <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-brandOrange-500 to-brandOrange-600 hover:from-brandOrange-600 hover:to-brandOrange-700 text-white font-extrabold text-sm shadow-md">
+              ບັນທຶກຂໍ້ມູນປື້ມ
+            </button>
+          </form>
+
+          <div class="lg:col-span-6 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3">
+            <h4 class="text-base sm:text-lg font-extrabold text-brandBlue-900 border-b border-slate-100 pb-3">
+              ຈັດການລາຍການປື້ມທັງໝົດ
+            </h4>
+            <div id="admin-books-manage-list" class="space-y-3 max-h-[640px] overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    // ຕັ້ງຄ່າ Supabase ເພື່ອໃຫ້ອັບໂລດຫຼັງບ້ານແລ້ວລູກຄ້າທຸກຄົນເຫັນຜ່ານ GitHub Pages
+    const SUPABASE_CONFIG = {
+      url: '', // ຕົວຢ່າງ: 'https://xxxx.supabase.co'
+      anonKey: '', // ຕົວຢ່າງ: 'eyJhbGciOi...'
+      bucket: 'book-files',
+    };
+
+    const DB_NAME = 'LaoOnlineBookstoreDB_v2';
+    const DB_VERSION = 1;
+    const STORE_BOOKS = 'books';
+    const STORE_CONFIG = 'config';
+    const ADMIN_PWD_STORAGE_KEY = 'lao_bookstore_admin_password_v1';
+
+    let supabaseClient = null;
+    let db = null;
+    let books = [];
+    let cart = [];
+    let adminLoggedIn = false;
+    let unlockedBookIds = new Set();
+
+    let storeConfig = {
+      id: 'store_config',
+      storeName: 'ຮ້ານປື້ມລາວອອນລາຍ',
+      whatsappNumber: '8562055512345',
+      adminPassword: 'admin123',
+      bankName: 'BCEL One',
+      accountName: 'ຮ້ານປື້ມລາວ',
+      accountNumber: '010-12-00-01234567',
+      qrCodeDataUrl: '',
+      paymentInfo: 'ໂອນແລ້ວກົດ "ແຈ້ງການຈ່າຍຜ່ານ WhatsApp" ພ້ອມສົ່ງສະລິບການໂອນ.',
+    };
+
+    let formCoverValue = '';
+    let formPdfValue = '';
+    let pendingCoverFile = null;
+    let pendingPdfFile = null;
+    let pendingQrFile = null;
+
+    let readerBook = null;
+    let readerPage = 1;
+    let readerTotalPages = 1;
+    let readerPdfDoc = null;
+    let readerPdfError = false;
+
+    function isCloudEnabled() {
+      return Boolean(SUPABASE_CONFIG.url && SUPABASE_CONFIG.anonKey && window.supabase);
+    }
+
+    function escapeHtml(text) {
+      return String(text || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatLAK(amount) {
+      const n = Number(amount) || 0;
+      if (n === 0) return 'ຟຣີ (0 ກີບ)';
+      return n.toLocaleString('en-US') + ' ກີບ';
+    }
+
+    function getModeLabel(book) {
+      const mode = book.readMode || (Number(book.price) === 0 ? 'free' : 'paywall_1_page');
+      if (mode === 'free') return 'ອ່ານຟຣີ';
+      if (mode === 'full_pdf') return 'PDF ເຕັມ';
+      return 'ອ່ານ 1 ໜ້າ ຈ່າຍກ່ອນ';
+    }
+
+    function makeCoverFallback(title, category) {
+      const safeTitle = escapeHtml((title || 'ປື້ມອອນລາຍ').slice(0, 24));
+      const safeCat = escapeHtml(category || 'ທົ່ວໄປ');
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="400" height="540" viewBox="0 0 400 540">
+          <defs>
+            <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#0284c7"/>
+              <stop offset="55%" stop-color="#1e3a8a"/>
+              <stop offset="100%" stop-color="#f97316"/>
+            </linearGradient>
+          </defs>
+          <rect width="400" height="540" rx="22" fill="url(#g)"/>
+          <rect x="28" y="28" width="130" height="30" rx="15" fill="#ffffff" fill-opacity="0.2"/>
+          <text x="93" y="48" fill="#ffffff" font-family="Noto Sans Lao, sans-serif" font-size="13" font-weight="bold" text-anchor="middle">${safeCat}</text>
+          <text x="200" y="265" fill="#ffffff" font-family="Noto Sans Lao, sans-serif" font-size="24" font-weight="bold" text-anchor="middle">${safeTitle}</text>
+          <text x="200" y="495" fill="#e0f2fe" font-family="Noto Sans Lao, sans-serif" font-size="13" text-anchor="middle">ຮ້ານປື້ມລາວອອນລາຍ</text>
+        </svg>
+      `.trim();
+      return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+    }
+
+    function showToast(msg, variant = 'info') {
+      const box = document.getElementById('toast-box');
+      if (!box) return;
+      const styles = {
+        info: 'bg-brandBlue-800 text-white border-brandBlue-500',
+        success: 'bg-emerald-700 text-white border-emerald-500',
+        warn: 'bg-brandOrange-600 text-white border-brandOrange-400',
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-xl text-xs sm:text-sm font-bold transition-all ${styles[variant] || styles.info}`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 250);
+      }, 2800);
+    }
+
+    function getSeedBooks() {
+      return [
+        {
+          id: 'seed-1',
+          title: 'ສິລະປະການຂາຍ ແລະ ການສື່ສານກັບລູກຄ້າ',
+          author: 'ສົມຊາຍ ຈັນທະວົງ',
+          category: 'ທຸລະກິດ',
+          price: 50000,
+          readMode: 'paywall_1_page',
+          coverUrl: '',
+          pdfUrl: '',
+          pagesText:
+            'ໜ້າທີ 1 (ຕົວຢ່າງຟຣີ): ການເຂົ້າໃຈຄວາມຕ້ອງການຂອງລູກຄ້າແມ່ນຈຸດເລີ່ມຕົ້ນຂອງທຸລະກິດທີ່ຍືນຍົງ.\n---\nໜ້າທີ 2: ເຕັກນິກການນຳສະເໜີຄຸນຄ່າສິນຄ້າ.\n---\nໜ້າທີ 3: ການຮັກສາລູກຄ້າປະຈຳ.',
+          createdAt: Date.now() - 300000,
+        },
+        {
+          id: 'seed-2',
+          title: 'ບົດເລື່ອງອ່ານຟຣີ: ແຮງບັນດານໃຈປະຈຳວັນ',
+          author: 'ນາງ ພອນທິບ ວົງສາ',
+          category: 'ອ່ານຟຣີ',
+          price: 0,
+          readMode: 'free',
+          coverUrl: '',
+          pdfUrl: '',
+          pagesText:
+            'ໜ້າທີ 1: ທຸກບາດກ້າວນ້ອຍໆໃນແຕ່ລະມື້ລ້ວນມີຄວາມໝາຍ.\n---\nໜ້າທີ 2: ການຮຽນຮູ້ຈາກປະສົບການ.\n---\nໜ້າທີ 3: ຂອບໃຈທີ່ເລືອກອ່ານກັບຮ້ານຂອງພວກເຮົາ.',
+          createdAt: Date.now() - 200000,
+        },
+      ];
+    }
+
+    /* ==================== INDEXEDDB + SUPABASE LAYER ==================== */
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) return reject(new Error('IndexedDB not supported'));
+        const req = window.indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const database = e.target.result;
+          if (!database.objectStoreNames.contains(STORE_BOOKS)) {
+            database.createObjectStore(STORE_BOOKS, { keyPath: 'id' });
+          }
+          if (!database.objectStoreNames.contains(STORE_CONFIG)) {
+            database.createObjectStore(STORE_CONFIG, { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = (e) => { db = e.target.result; resolve(db); };
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function dbGetAll(storeName) {
+      return new Promise((resolve) => {
+        if (!db) return resolve([]);
+        const tx = db.transaction(storeName, 'readonly');
+        const req = tx.objectStore(storeName).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => resolve([]);
+      });
+    }
+
+    function dbPut(storeName, item) {
+      return new Promise((resolve) => {
+        if (!db) return resolve(false);
+        const tx = db.transaction(storeName, 'readwrite');
+        const req = tx.objectStore(storeName).put(item);
+        req.onsuccess = () => resolve(true);
+        req.onerror = () => resolve(false);
+      });
+    }
+
+    function dbDelete(storeName, key) {
+      return new Promise((resolve) => {
+        if (!db) return resolve(false);
+        const tx = db.transaction(storeName, 'readwrite');
+        const req = tx.objectStore(storeName).delete(key);
+        req.onsuccess = () => resolve(true);
+        req.onerror = () => resolve(false);
+      });
+    }
+
+    function dbClear(storeName) {
+      return new Promise((resolve) => {
+        if (!db) return resolve(false);
+        const tx = db.transaction(storeName, 'readwrite');
+        const req = tx.objectStore(storeName).clear();
+        req.onsuccess = () => resolve(true);
+        req.onerror = () => resolve(false);
+      });
+    }
+
+    async function uploadFileToCloudIfNeeded(file, folder, existingValue) {
+      if (!file) return existingValue;
+      if (isCloudEnabled()) {
+        const cleanName = (file.name || 'file').replace(/[^a-zA-Z0-9._-]/g, '_');
+        const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}-${cleanName}`;
+        const { error } = await supabaseClient.storage.from(SUPABASE_CONFIG.bucket).upload(path, file, {
+          upsert: false,
+          contentType: file.type || undefined,
+        });
+        if (error) throw error;
+        const { data } = supabaseClient.storage.from(SUPABASE_CONFIG.bucket).getPublicUrl(path);
+        return data.publicUrl;
+      }
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => resolve(ev.target.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function refreshFromSource() {
+      if (isCloudEnabled()) {
+        try {
+          const { data: cfgRows } = await supabaseClient.from('store_config').select('*').eq('id', 'store_config').limit(1);
+          if (cfgRows && cfgRows[0]) {
+            const c = cfgRows[0];
+            storeConfig = {
+              ...storeConfig,
+              storeName: c.store_name || storeConfig.storeName,
+              whatsappNumber: c.whatsapp_number || storeConfig.whatsappNumber,
+              bankName: c.bank_name ?? storeConfig.bankName,
+              accountName: c.account_name ?? storeConfig.accountName,
+              accountNumber: c.account_number ?? storeConfig.accountNumber,
+              qrCodeDataUrl: c.qr_code_url ?? storeConfig.qrCodeDataUrl,
+              paymentInfo: c.payment_info ?? storeConfig.paymentInfo,
+            };
+          }
+
+          const { data: bookRows, error } = await supabaseClient
+            .from('books')
+            .select('*')
+            .order('created_at', { ascending: false });
+
+          if (!error && Array.isArray(bookRows)) {
+            books = bookRows.map((r) => ({
+              id: r.id,
+              title: r.title,
+              author: r.author,
+              category: r.category,
+              price: Number(r.price) || 0,
+              readMode: r.read_mode || 'paywall_1_page',
+              coverUrl: r.cover_url || '',
+              pdfUrl: r.pdf_url || '',
+              pagesText: r.pages_text || '',
+              createdAt: r.created_at ? new Date(r.created_at).getTime() : Date.now(),
+            }));
+          }
+          applyBranding();
+          renderCatalog();
+          renderCart();
+          syncAdminPanel();
+          showToast('ໂຫຼດຂໍ້ມູນຈາກ Cloud ສຳເລັດ', 'success');
+          return;
+        } catch (err) {
+          console.warn('Cloud fetch fallback:', err);
+        }
+      }
+
+      const savedBooks = await dbGetAll(STORE_BOOKS);
+      if (savedBooks.length > 0) {
+        books = savedBooks.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      }
+      applyBranding();
+      renderCatalog();
+      renderCart();
+      syncAdminPanel();
+    }
+
+    async function initApp() {
+      try {
+        await openDB();
+      } catch (_) {}
+
+      const savedPwd = localStorage.getItem(ADMIN_PWD_STORAGE_KEY);
+      if (savedPwd && savedPwd.trim() !== '') {
+        storeConfig.adminPassword = savedPwd;
+      } else {
+        localStorage.setItem(ADMIN_PWD_STORAGE_KEY, storeConfig.adminPassword);
+      }
+
+      if (isCloudEnabled()) {
+        supabaseClient = window.supabase.createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.anonKey);
+        await refreshFromSource();
+      } else {
+        const savedCfg = await dbGetAll(STORE_CONFIG);
+        if (savedCfg.length > 0) storeConfig = { ...storeConfig, ...savedCfg[0] };
+        else await dbPut(STORE_CONFIG, storeConfig);
+
+        const savedBooks = await dbGetAll(STORE_BOOKS);
+        if (savedBooks.length > 0) {
+          books = savedBooks.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        } else {
+          const seeded = getSeedBooks();
+          for (const b of seeded) await dbPut(STORE_BOOKS, b);
+          books = seeded;
+        }
+      }
+
+      setupMobileSwipeReader();
+      applyBranding();
+      renderCatalog();
+      renderCart();
+      syncAdminPanel();
+    }
+
+    function applyBranding() {
+      document.title = `${storeConfig.storeName} — Lao Online Bookstore`;
+      document.getElementById('nav-store-name').textContent = storeConfig.storeName;
+      document.getElementById('footer-store-name').textContent = storeConfig.storeName;
+      document.getElementById('footer-mode-text').textContent = isCloudEnabled()
+        ? 'GitHub Pages + Cloud Sync (ລູກຄ້າທຸກຄົນເຫັນໄດ້)'
+        : 'GitHub Pages + Local IndexedDB';
+    }
+
+    function handleNavbarCategoryChange() {
+      renderCatalog();
+      const sec = document.getElementById('catalog-grid-section');
+      if (sec && document.getElementById('nav-category-select').value !== 'ທັງໝົດ') {
+        sec.scrollIntoView({ behavior: 'smooth' });
+      }
+    }
+
+    function resetFilters() {
+      document.getElementById('nav-category-select').value = 'ທັງໝົດ';
+      document.getElementById('catalog-search-input').value = '';
+      renderCatalog();
+    }
+
+    function resetAndScrollTop() {
+      resetFilters();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /* ==================== CATALOG ==================== */
+    function renderCatalog() {
+      const grid = document.getElementById('books-catalog-grid');
+      const emptyBox = document.getElementById('catalog-empty');
+      const countEl = document.getElementById('catalog-count');
+
+      const selectedCat = document.getElementById('nav-category-select')?.value || 'ທັງໝົດ';
+      const searchTerm = (document.getElementById('catalog-search-input')?.value || '').trim().toLowerCase();
+
+      const filtered = books.filter((b) => {
+        const catMatch =
+          selectedCat === 'ທັງໝົດ' ||
+          b.category === selectedCat ||
+          (selectedCat === 'ອ່ານຟຣີ' && b.readMode === 'free');
+        const textMatch =
+          !searchTerm ||
+          (b.title || '').toLowerCase().includes(searchTerm) ||
+          (b.author || '').toLowerCase().includes(searchTerm) ||
+          (b.category || '').toLowerCase().includes(searchTerm);
+        return catMatch && textMatch;
+      });
+
+      if (countEl) countEl.textContent = filtered.length;
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        emptyBox.classList.remove('hidden');
+        return;
+      }
+      emptyBox.classList.add('hidden');
+
+      grid.innerHTML = filtered
+        .map((book) => {
+          const modeLabel = getModeLabel(book);
+          const isFreeMode = (book.readMode || (Number(book.price) === 0 ? 'free' : 'paywall_1_page')) === 'free';
+          const coverSrc = book.coverUrl && book.coverUrl.trim() !== '' ? book.coverUrl : makeCoverFallback(book.title, book.category);
+          const badgeCls = isFreeMode
+            ? 'bg-sky-100 text-brandBlue-800 border-sky-200'
+            : 'bg-brandOrange-100 text-brandOrange-700 border-brandOrange-200';
+
+          return `
+            <article class="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm book-card flex flex-col">
+              <div class="relative aspect-[3/4] bg-slate-100 overflow-hidden">
+                <img src="${coverSrc}" alt="${escapeHtml(book.title)}" onerror="this.onerror=null;this.src='${makeCoverFallback(book.title, book.category)}';" class="w-full h-full object-cover" />
+                <span class="absolute top-3 left-3 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-900/75 text-white">${escapeHtml(book.category || 'ທົ່ວໄປ')}</span>
+                <span class="absolute top-3 right-3 px-2.5 py-1 rounded-lg text-[11px] font-extrabold border ${badgeCls}">${escapeHtml(modeLabel)}</span>
+              </div>
+              <div class="p-5 flex-1 flex flex-col justify-between space-y-4">
+                <div class="space-y-1">
+                  <h3 class="text-base sm:text-lg font-extrabold text-slate-900 line-clamp-2 leading-snug">${escapeHtml(book.title)}</h3>
+                  <p class="text-xs font-semibold text-brandBlue-700">ຜູ້ຂຽນ: ${escapeHtml(book.author || '-')}</p>
+                </div>
+                <div class="pt-3 border-t border-slate-100 space-y-2.5">
+                  <div class="text-sm sm:text-base font-extrabold ${isFreeMode ? 'text-brandBlue-600' : 'text-brandOrange-600'}">${formatLAK(book.price)}</div>
+                  <button type="button" onclick="openReader('${book.id}')" class="w-full py-2.5 px-4 rounded-xl bg-brandBlue-600 hover:bg-brandBlue-700 text-white text-xs sm:text-sm font-bold transition-colors">ເປີດອ່ານປື້ມ</button>
+                  <button type="button" onclick="addToCart('${book.id}')" class="w-full py-2 px-4 rounded-xl bg-brandOrange-50 hover:bg-brandOrange-100 text-brandOrange-700 border border-brandOrange-200 text-xs sm:text-sm font-bold transition-colors">ເພີ່ມໃສ່ກະຕ່າ</button>
+                </div>
+              </div>
+            </article>
+          `;
+        })
+        .join('');
+    }
+
+    /* ==================== READER ==================== */
+    function getBookPagesList(book) {
+      const raw = (book.pagesText || '').trim();
+      if (raw) {
+        const parts = raw.split(/\n---\n|\n-{3,}\n/).map((s) => s.trim()).filter(Boolean);
+        if (parts.length > 0) return parts;
+      }
+      return [
+        `ໜ້າທີ 1: ຕົວຢ່າງເນື້ອຫາຂອງປື້ມ "${book.title}" ໂດຍ ${book.author || 'ຜູ້ຂຽນ'}.`,
+        `ໜ້າທີ 2: ເນື້ອຫາສ່ວນເພີ່ມເຕີມຂອງປື້ມ.`,
+        `ໜ້າທີ 3: ສະຫຼຸບ ແລະ ບົດຮຽນສຳຄັນ.`,
+      ];
+    }
+
+    function triggerPageFlipAnimation() {
+      const wrap = document.getElementById('reader-flip-wrapper');
+      if (!wrap) return;
+      wrap.classList.remove('page-flip-anim');
+      void wrap.offsetWidth;
+      wrap.classList.add('page-flip-anim');
+    }
+
+    async function openReader(bookId) {
+      const book = books.find((b) => b.id === bookId);
+      if (!book) return;
+      readerBook = book;
+      readerPage = 1;
+      readerPdfDoc = null;
+      readerPdfError = false;
+      readerTotalPages = Math.max(getBookPagesList(book).length, 1);
+
+      document.getElementById('reader-title').textContent = book.title;
+      document.getElementById('reader-meta').textContent = `ຜູ້ຂຽນ: ${book.author || '-'} • ${getModeLabel(book)}`;
+      document.getElementById('reader-mode-label').textContent = getModeLabel(book);
+      document.getElementById('reader-modal').classList.remove('hidden');
+
+      if (book.pdfUrl && book.pdfUrl.trim() !== '') {
+        if (window.pdfjsLib) {
+          try {
+            readerPdfDoc = await window.pdfjsLib.getDocument(book.pdfUrl).promise;
+            readerTotalPages = Math.max(readerPdfDoc.numPages || 1, 1);
+          } catch (_) {
+            readerPdfDoc = null;
+            readerPdfError = true;
+          }
+        } else {
+          readerPdfError = true;
+        }
+      }
+      await renderReaderStage();
+    }
+
+    function closeReaderModal() {
+      document.getElementById('reader-modal').classList.add('hidden');
+      readerBook = null;
+      readerPdfDoc = null;
+      readerPdfError = false;
+    }
+
+    async function stepReaderPage(delta) {
+      if (!readerBook) return;
+      const mode = readerBook.readMode || (Number(readerBook.price) === 0 ? 'free' : 'paywall_1_page');
+      const isPaywallLocked = mode === 'paywall_1_page' && !unlockedBookIds.has(readerBook.id);
+      const nextPage = readerPage + delta;
+      if (nextPage < 1) return;
+      if (isPaywallLocked && nextPage > 1) {
+        readerPage = 2;
+        triggerPageFlipAnimation();
+        await renderReaderStage();
+        return;
+      }
+      if (nextPage > readerTotalPages) return;
+      readerPage = nextPage;
+      triggerPageFlipAnimation();
+      await renderReaderStage();
+    }
+
+    async function unlockCurrentBookForSession() {
+      if (!readerBook) return;
+      unlockedBookIds.add(readerBook.id);
+      showToast('ປົດລັອກການອ່ານປື້ມສຳເລັດແລ້ວ', 'success');
+      triggerPageFlipAnimation();
+      await renderReaderStage();
+    }
+
+    function setupMobileSwipeReader() {
+      const stage = document.getElementById('reader-stage');
+      if (!stage) return;
+      let startX = 0, startY = 0;
+      stage.addEventListener('touchstart', (e) => {
+        const t = e.changedTouches?.[0];
+        if (!t) return;
+        startX = t.clientX; startY = t.clientY;
+      }, { passive: true });
+      stage.addEventListener('touchend', (e) => {
+        const t = e.changedTouches?.[0];
+        if (!t || !readerBook) return;
+        const dx = t.clientX - startX, dy = t.clientY - startY;
+        if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+          if (dx < 0) stepReaderPage(1); else stepReaderPage(-1);
+        }
+      }, { passive: true });
+    }
+
+    function getFormattedPaymentSummary() {
+      return `ທະນາຄານ: ${storeConfig.bankName || '-'} • ຊື່ບັນຊີ: ${storeConfig.accountName || '-'} • ເລກບັນຊີ: ${storeConfig.accountNumber || '-'}`;
+    }
+
+    function openWhatsAppPaymentForBook(book) {
+      const waDigits = (storeConfig.whatsappNumber || '8562055512345').replace(/[^0-9]/g, '');
+      const text = [
+        `ສະບາຍດີຮ້ານ ${storeConfig.storeName}`,
+        `ຕ້ອງການແຈ້ງການຈ່າຍເງິນເພື່ອອ່ານປື້ມ:`,
+        `📘 ${book.title} (${formatLAK(book.price)})`,
+        `🏦 ${getFormattedPaymentSummary()}`,
+        `${storeConfig.paymentInfo ? `ℹ️ ${storeConfig.paymentInfo}` : ''}`,
+      ].filter(Boolean).join('\n');
+      window.open(`https://wa.me/${waDigits}?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+    }
+
+    async function renderReaderStage() {
+      if (!readerBook) return;
+      const mode = readerBook.readMode || (Number(readerBook.price) === 0 ? 'free' : 'paywall_1_page');
+      const isPaywallLocked = mode === 'paywall_1_page' && !unlockedBookIds.has(readerBook.id);
+      const showPaywall = isPaywallLocked && readerPage > 1;
+
+      document.getElementById('reader-page-num').textContent = showPaywall ? '2+' : readerPage;
+      document.getElementById('reader-page-total').textContent = readerTotalPages;
+      document.getElementById('reader-prev-btn').disabled = readerPage <= 1;
+      document.getElementById('reader-next-btn').disabled = !isPaywallLocked && readerPage >= readerTotalPages;
+
+      const canvas = document.getElementById('reader-pdf-canvas');
+      const pageCard = document.getElementById('reader-page-card');
+      const paywallCard = document.getElementById('reader-paywall-card');
+
+      if (showPaywall) {
+        canvas.classList.add('hidden');
+        pageCard.classList.add('hidden');
+        paywallCard.classList.remove('hidden');
+        document.getElementById('paywall-title').textContent = readerBook.title;
+        document.getElementById('paywall-price').textContent = formatLAK(readerBook.price);
+        document.getElementById('paywall-bank-info').textContent = [getFormattedPaymentSummary(), storeConfig.paymentInfo || ''].filter(Boolean).join('\n');
+
+        const qrBox = document.getElementById('paywall-qr-box');
+        if (storeConfig.qrCodeDataUrl) {
+          document.getElementById('paywall-qr-img').src = storeConfig.qrCodeDataUrl;
+          document.getElementById('paywall-account-summary').textContent = `${storeConfig.bankName || ''} — ${storeConfig.accountName || ''} (${storeConfig.accountNumber || ''})`;
+          qrBox.classList.remove('hidden');
+        } else {
+          qrBox.classList.add('hidden');
+        }
+        document.getElementById('paywall-whatsapp-btn').onclick = () => openWhatsAppPaymentForBook(readerBook);
+        return;
+      }
+
+      paywallCard.classList.add('hidden');
+
+      if (readerPdfDoc && readerPage <= readerPdfDoc.numPages) {
+        try {
+          const pdfPage = await readerPdfDoc.getPage(readerPage);
+          const stageEl = document.getElementById('reader-stage');
+          const maxW = Math.min((stageEl?.clientWidth || 760) - 24, 760);
+          const vp1 = pdfPage.getViewport({ scale: 1 });
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          const displayScale = Math.max(0.5, maxW / vp1.width);
+          const vp = pdfPage.getViewport({ scale: displayScale * dpr });
+          canvas.width = Math.floor(vp.width);
+          canvas.height = Math.floor(vp.height);
+          canvas.style.width = `${Math.floor(vp1.width * displayScale)}px`;
+          canvas.style.height = `${Math.floor(vp1.height * displayScale)}px`;
+          await pdfPage.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+          canvas.classList.remove('hidden');
+          pageCard.classList.add('hidden');
+          return;
+        } catch (_) {
+          readerPdfError = true;
+        }
+      }
+
+      canvas.classList.add('hidden');
+      pageCard.classList.remove('hidden');
+      const pages = getBookPagesList(readerBook);
+      const contentText = pages[Math.min(readerPage - 1, pages.length - 1)] || '';
+      const isImageUrl = /^https?:\/\/.*\.(png|jpg|jpeg|webp|gif)(\?.*)?$/i.test(contentText.trim());
+
+      const pdfWarning = readerPdfError && readerBook.pdfUrl
+        ? `<div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs font-bold text-amber-800">ບໍ່ສາມາດເປີດ PDF ໄດ້ໂດຍກົງໃນບຣາວເຊີນີ້. ກຳລັງສະແດງເນື້ອຫາປື້ມແທນ.</div>`
+        : '';
+
+      pageCard.innerHTML = `
+        ${pdfWarning}
+        <div class="flex items-center justify-between text-xs font-bold text-brandBlue-700 border-b border-slate-100 pb-2">
+          <span>ໜ້າທີ ${readerPage}</span>
+          <span>${escapeHtml(readerBook.category || '')}</span>
+        </div>
+        <h4 class="text-lg sm:text-xl font-extrabold text-slate-900">${escapeHtml(readerBook.title)}</h4>
+        ${
+          isImageUrl
+            ? `<img src="${escapeHtml(contentText.trim())}" alt="Page ${readerPage}" class="w-full rounded-xl border border-slate-200" />`
+            : `<p class="text-sm sm:text-base text-slate-700 leading-8 whitespace-pre-line">${escapeHtml(contentText)}</p>`
+        }
+      `;
+    }
+
+    /* ==================== CART ==================== */
+    function addToCart(bookId) {
+      const book = books.find((b) => b.id === bookId);
+      if (!book) return;
+      const found = cart.find((c) => c.book.id === bookId);
+      if (found) found.qty += 1;
+      else cart.push({ book, qty: 1 });
+      renderCart();
+      showToast(`ເພີ່ມ "${book.title}" ໃສ່ກະຕ່າແລ້ວ`, 'success');
+    }
+
+    function changeCartQty(bookId, delta) {
+      const idx = cart.findIndex((c) => c.book.id === bookId);
+      if (idx === -1) return;
+      cart[idx].qty += delta;
+      if (cart[idx].qty <= 0) cart.splice(idx, 1);
+      renderCart();
+    }
+
+    function openCartModal() { renderCart(); document.getElementById('cart-modal').classList.remove('hidden'); }
+    function closeCartModal() { document.getElementById('cart-modal').classList.add('hidden'); }
+
+    function renderCart() {
+      const totalItems = cart.reduce((s, i) => s + i.qty, 0);
+      const totalSum = cart.reduce((s, i) => s + (Number(i.book.price) || 0) * i.qty, 0);
+      document.getElementById('nav-cart-count').textContent = totalItems;
+      document.getElementById('cart-total-amount').textContent = formatLAK(totalSum);
+      document.getElementById('cart-payment-summary').textContent = getFormattedPaymentSummary();
+
+      const qrThumb = document.getElementById('cart-qr-thumb');
+      if (storeConfig.qrCodeDataUrl) {
+        qrThumb.src = storeConfig.qrCodeDataUrl;
+        qrThumb.classList.remove('hidden');
+      } else {
+        qrThumb.src = '';
+        qrThumb.classList.add('hidden');
+      }
+
+      const listEl = document.getElementById('cart-items-list');
+      if (cart.length === 0) {
+        listEl.innerHTML = `<p class="text-center text-sm text-slate-500 py-10">ຍັງບໍ່ມີປື້ມໃນກະຕ່າ</p>`;
+        return;
+      }
+
+      listEl.innerHTML = cart.map((item) => {
+        const cover = item.book.coverUrl && item.book.coverUrl.trim() !== '' ? item.book.coverUrl : makeCoverFallback(item.book.title, item.book.category);
+        return `
+          <div class="flex items-center justify-between gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-200">
+            <div class="flex items-center gap-3 min-w-0">
+              <img src="${cover}" alt="${escapeHtml(item.book.title)}" class="w-12 h-16 object-cover rounded-lg shrink-0" />
+              <div class="min-w-0">
+                <h4 class="text-sm font-bold text-slate-900 truncate">${escapeHtml(item.book.title)}</h4>
+                <p class="text-xs font-bold text-brandOrange-600">${formatLAK(item.book.price)}</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" onclick="changeCartQty('${item.book.id}', -1)" class="w-7 h-7 rounded-lg bg-white border border-slate-300 font-bold text-xs">-</button>
+              <span class="text-xs font-extrabold w-5 text-center">${item.qty}</span>
+              <button type="button" onclick="changeCartQty('${item.book.id}', 1)" class="w-7 h-7 rounded-lg bg-white border border-slate-300 font-bold text-xs">+</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function submitWhatsAppCartOrder(e) {
+      e.preventDefault();
+      if (cart.length === 0) return showToast('ກະຕ່າຍັງຫວ່າງເປົ່າ', 'warn');
+      const name = document.getElementById('order-customer-name').value.trim();
+      const phone = document.getElementById('order-customer-phone').value.trim();
+      const note = document.getElementById('order-customer-note').value.trim() || '-';
+      const lines = cart.map((c, i) => `${i + 1}. ${c.book.title} x${c.qty} = ${formatLAK((Number(c.book.price) || 0) * c.qty)}`);
+      const totalSum = cart.reduce((s, i) => s + (Number(i.book.price) || 0) * i.qty, 0);
+      const msg = [
+        `🛒 ຄຳສັ່ງຊື້ປື້ມ — ${storeConfig.storeName}`,
+        `👤 ${name} • 📞 ${phone}`,
+        ...lines,
+        `💰 ຍອດລວມ: ${formatLAK(totalSum)}`,
+        `🏦 ${getFormattedPaymentSummary()}`,
+        `📝 ໝາຍເຫດ: ${note}`,
+      ].join('\n');
+      const waDigits = (storeConfig.whatsappNumber || '8562055512345').replace(/[^0-9]/g, '');
+      window.open(`https://wa.me/${waDigits}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+    }
+
+    function notifyWhatsAppPaymentFromCart() {
+      if (cart.length === 0) return showToast('ກະລຸນາເລືອກປື້ມໃສ່ກະຕ່າກ່ອນ', 'warn');
+      const name = document.getElementById('order-customer-name').value.trim() || 'ລູກຄ້າ';
+      const phone = document.getElementById('order-customer-phone').value.trim() || '-';
+      const totalSum = cart.reduce((s, i) => s + (Number(i.book.price) || 0) * i.qty, 0);
+      const titles = cart.map((c) => `${c.book.title} (x${c.qty})`).join(', ');
+      const msg = [
+        `💳 ແຈ້ງການຈ່າຍເງິນ — ${storeConfig.storeName}`,
+        `👤 ${name} • 📞 ${phone}`,
+        `📘 ${titles}`,
+        `💰 ຍອດໂອນ: ${formatLAK(totalSum)}`,
+        `🏦 ${getFormattedPaymentSummary()}`,
+      ].join('\n');
+      const waDigits = (storeConfig.whatsappNumber || '8562055512345').replace(/[^0-9]/g, '');
+      window.open(`https://wa.me/${waDigits}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+    }
+
+    /* ==================== ADMIN ==================== */
+    function openAdminModal() {
+      document.getElementById('admin-modal').classList.remove('hidden');
+      if (adminLoggedIn) {
+        document.getElementById('admin-auth-gate').classList.add('hidden');
+        document.getElementById('admin-workspace').classList.remove('hidden');
+        syncAdminPanel();
+      } else {
+        document.getElementById('admin-auth-gate').classList.remove('hidden');
+        document.getElementById('admin-workspace').classList.add('hidden');
+        document.getElementById('admin-pass-input').value = '';
+        document.getElementById('admin-pass-error').classList.add('hidden');
+      }
+    }
+
+    function closeAdminModal() { document.getElementById('admin-modal').classList.add('hidden'); }
+
+    function verifyAdminLogin(e) {
+      e.preventDefault();
+      const entered = document.getElementById('admin-pass-input').value.trim();
+      const currentPwd = localStorage.getItem(ADMIN_PWD_STORAGE_KEY) || storeConfig.adminPassword || 'admin123';
+      if (entered === currentPwd) {
+        adminLoggedIn = true;
+        document.getElementById('admin-auth-gate').classList.add('hidden');
+        document.getElementById('admin-workspace').classList.remove('hidden');
+        syncAdminPanel();
+        showToast('ເຂົ້າສູ່ລະບົບຫຼັງບ້ານສຳເລັດ', 'success');
+      } else {
+        document.getElementById('admin-pass-error').classList.remove('hidden');
+      }
+    }
+
+    function renderAdminQrPreview() {
+      const qrImg = document.getElementById('cfg-qr-preview');
+      const qrEmpty = document.getElementById('cfg-qr-empty');
+      if (storeConfig.qrCodeDataUrl) {
+        qrImg.src = storeConfig.qrCodeDataUrl;
+        qrImg.classList.remove('hidden');
+        qrEmpty.classList.add('hidden');
+      } else {
+        qrImg.src = '';
+        qrImg.classList.add('hidden');
+        qrEmpty.classList.remove('hidden');
+      }
+    }
+
+    function onAdminQrFileChange(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      pendingQrFile = file;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        storeConfig.qrCodeDataUrl = ev.target.result;
+        renderAdminQrPreview();
+        showToast('ເລືອກຮູບ QR Code ແລ້ວ (ກົດບັນທຶກການຕັ້ງຄ່າຮ້ານ)', 'info');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function removeAdminQrCode() {
+      storeConfig.qrCodeDataUrl = '';
+      pendingQrFile = null;
+      document.getElementById('cfg-qr-file').value = '';
+      renderAdminQrPreview();
+    }
+
+    async function changeAdminPassword(e) {
+      e.preventDefault();
+      const cur = document.getElementById('pwd-current-input').value.trim();
+      const nw = document.getElementById('pwd-new-input').value.trim();
+      const cf = document.getElementById('pwd-confirm-input').value.trim();
+      const activePwd = localStorage.getItem(ADMIN_PWD_STORAGE_KEY) || storeConfig.adminPassword || 'admin123';
+      if (cur !== activePwd) return showToast('ລະຫັດຜ່ານປັດຈຸບັນບໍ່ຖືກຕ້ອງ', 'warn');
+      if (nw.length < 4 || nw !== cf) return showToast('ລະຫັດໃໝ່ບໍ່ຖືກຕ້ອງ ຫຼື ບໍ່ກົງກັນ', 'warn');
+      storeConfig.adminPassword = nw;
+      localStorage.setItem(ADMIN_PWD_STORAGE_KEY, nw);
+      await dbPut(STORE_CONFIG, storeConfig);
+      document.getElementById('pwd-current-input').value = '';
+      document.getElementById('pwd-new-input').value = '';
+      document.getElementById('pwd-confirm-input').value = '';
+      showToast('ປ່ຽນລະຫັດຜ່ານສຳເລັດ', 'success');
+    }
+
+    function syncAdminPanel() {
+      document.getElementById('admin-backend-badge').textContent = isCloudEnabled() ? 'Supabase Cloud Active' : 'Local IndexedDB Mode';
+      document.getElementById('cfg-store-name').value = storeConfig.storeName || '';
+      document.getElementById('cfg-whatsapp').value = storeConfig.whatsappNumber || '';
+      document.getElementById('cfg-bank-name').value = storeConfig.bankName || '';
+      document.getElementById('cfg-account-name').value = storeConfig.accountName || '';
+      document.getElementById('cfg-account-number').value = storeConfig.accountNumber || '';
+      document.getElementById('cfg-payment').value = storeConfig.paymentInfo || '';
+      renderAdminQrPreview();
+
+      document.getElementById('admin-stat-books').textContent = books.length;
+      document.getElementById('admin-stat-wa').textContent = storeConfig.whatsappNumber || '-';
+      try {
+        const bytes = new Blob([JSON.stringify({ books, storeConfig })]).size;
+        document.getElementById('admin-stat-size').textContent = `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+      } catch (_) {}
+
+      document.getElementById('admin-books-manage-list').innerHTML = books.map((b) => {
+        const cover = b.coverUrl && b.coverUrl.trim() !== '' ? b.coverUrl : makeCoverFallback(b.title, b.category);
+        return `
+          <div class="flex items-center justify-between gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-200">
+            <div class="flex items-center gap-3 min-w-0">
+              <img src="${cover}" alt="${escapeHtml(b.title)}" class="w-11 h-14 object-cover rounded-lg shrink-0" />
+              <div class="min-w-0">
+                <h5 class="text-xs sm:text-sm font-extrabold text-slate-900 truncate">${escapeHtml(b.title)}</h5>
+                <p class="text-[11px] text-slate-500 truncate">${escapeHtml(b.author || '-')} • ${escapeHtml(getModeLabel(b))}</p>
+                <p class="text-xs font-bold text-brandOrange-600">${formatLAK(b.price)}</p>
+              </div>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-1.5 shrink-0">
+              <button type="button" onclick="startEditBook('${b.id}')" class="px-2.5 py-1.5 rounded-lg bg-brandBlue-100 text-brandBlue-800 text-xs font-bold hover:bg-brandBlue-200">ແກ້ໄຂ</button>
+              <button type="button" onclick="removeBook('${b.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-100 text-rose-700 text-xs font-bold hover:bg-rose-200">ລຶບ</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function handleReadModeSelect() {
+      const mode = document.getElementById('admin-book-mode').value;
+      const priceInput = document.getElementById('admin-book-price');
+      if (mode === 'free') priceInput.value = 0;
+      else if (Number(priceInput.value) === 0) priceInput.value = 45000;
+    }
+
+    function onAdminCoverFileChange(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      pendingCoverFile = file;
+      document.getElementById('admin-cover-url').value = '';
+      showToast(`ເລືອກຮູບໜ້າປົກ: ${file.name}`, 'info');
+    }
+
+    function onAdminCoverUrlInput(e) {
+      pendingCoverFile = null;
+      formCoverValue = e.target.value.trim();
+    }
+
+    async function onAdminPdfFileChange(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      pendingPdfFile = file;
+      document.getElementById('admin-pdf-url').value = '';
+      const mb = (file.size / (1024 * 1024)).toFixed(2);
+      document.getElementById('admin-pdf-status').textContent = `${file.name} • ${mb} MB`;
+      showToast(`ເລືອກໄຟລ໌ PDF: ${file.name}`, 'info');
+    }
+
+    function onAdminPdfUrlInput(e) {
+      pendingPdfFile = null;
+      formPdfValue = e.target.value.trim();
+      document.getElementById('admin-pdf-status').textContent = formPdfValue ? 'ໃຊ້ລິ້ງ PDF ພາຍນອກ' : 'ຍັງບໍ່ມີໄຟລ໌ PDF';
+    }
+
+    function resetAdminBookForm() {
+      document.getElementById('admin-book-form').reset();
+      document.getElementById('admin-book-id').value = '';
+      document.getElementById('admin-form-heading').textContent = '+ ເພີ່ມປື້ມໃໝ່';
+      document.getElementById('admin-cancel-edit-btn').classList.add('hidden');
+      document.getElementById('admin-pdf-status').textContent = 'ຍັງບໍ່ມີໄຟລ໌ PDF';
+      formCoverValue = '';
+      formPdfValue = '';
+      pendingCoverFile = null;
+      pendingPdfFile = null;
+    }
+
+    function startEditBook(bookId) {
+      const book = books.find((b) => b.id === bookId);
+      if (!book) return;
+      document.getElementById('admin-book-id').value = book.id;
+      document.getElementById('admin-book-title').value = book.title || '';
+      document.getElementById('admin-book-author').value = book.author || '';
+      document.getElementById('admin-book-category').value = book.category || 'ທຸລະກິດ';
+      document.getElementById('admin-book-price').value = Number(book.price) || 0;
+      document.getElementById('admin-book-mode').value = book.readMode || 'paywall_1_page';
+      document.getElementById('admin-book-pages-text').value = book.pagesText || '';
+      formCoverValue = book.coverUrl || '';
+      formPdfValue = book.pdfUrl || '';
+      pendingCoverFile = null;
+      pendingPdfFile = null;
+      document.getElementById('admin-cover-url').value = formCoverValue.startsWith('http') ? formCoverValue : '';
+      document.getElementById('admin-pdf-url').value = formPdfValue.startsWith('http') ? formPdfValue : '';
+      document.getElementById('admin-pdf-status').textContent = formPdfValue ? 'ມີໄຟລ໌ PDF ແລ້ວ' : 'ຍັງບໍ່ມີໄຟລ໌ PDF';
+      document.getElementById('admin-form-heading').textContent = '✏️ ແກ້ໄຂຂໍ້ມູນປື້ມ';
+      document.getElementById('admin-cancel-edit-btn').classList.remove('hidden');
+    }
+
+    async function saveBookFromAdmin(e) {
+      e.preventDefault();
+      try {
+        showToast('ກຳລັງບັນທຶກຂໍ້ມູນປື້ມ...', 'info');
+        const editId = document.getElementById('admin-book-id').value.trim();
+        const coverUrl = await uploadFileToCloudIfNeeded(pendingCoverFile, 'covers', formCoverValue);
+        const pdfUrl = await uploadFileToCloudIfNeeded(pendingPdfFile, 'pdfs', formPdfValue);
+
+        const readMode = document.getElementById('admin-book-mode').value;
+        const price = readMode === 'free' ? 0 : Math.max(0, Number(document.getElementById('admin-book-price').value) || 0);
+
+        const record = {
+          id: editId || `book-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          title: document.getElementById('admin-book-title').value.trim(),
+          author: document.getElementById('admin-book-author').value.trim(),
+          category: document.getElementById('admin-book-category').value,
+          price,
+          readMode,
+          coverUrl,
+          pdfUrl,
+          pagesText: document.getElementById('admin-book-pages-text').value,
+          createdAt: editId ? (books.find((b) => b.id === editId)?.createdAt || Date.now()) : Date.now(),
+        };
+
+        if (isCloudEnabled()) {
+          const { error } = await supabaseClient.from('books').upsert({
+            id: record.id,
+            title: record.title,
+            author: record.author,
+            category: record.category,
+            price: record.price,
+            read_mode: record.readMode,
+            cover_url: record.coverUrl,
+            pdf_url: record.pdfUrl,
+            pages_text: record.pagesText,
+            created_at: new Date(record.createdAt).toISOString(),
+          });
+          if (error) throw error;
+        }
+
+        await dbPut(STORE_BOOKS, record);
+        const idx = books.findIndex((b) => b.id === record.id);
+        if (idx >= 0) books[idx] = record;
+        else books.unshift(record);
+
+        resetAdminBookForm();
+        renderCatalog();
+        syncAdminPanel();
+        showToast(isCloudEnabled() ? 'ບັນທຶກຂຶ້ນ Cloud ແລ້ວ (ລູກຄ້າເຫັນທັນທີ)' : 'ບັນທຶກຂໍ້ມູນປື້ມສຳເລັດ', 'success');
+      } catch (err) {
+        showToast('ບັນທຶກບໍ່ສຳເລັດ: ' + (err.message || err), 'warn');
+      }
+    }
+
+    async function removeBook(bookId) {
+      try {
+        if (isCloudEnabled()) {
+          const { error } = await supabaseClient.from('books').delete().eq('id', bookId);
+          if (error) throw error;
+        }
+        await dbDelete(STORE_BOOKS, bookId);
+        books = books.filter((b) => b.id !== bookId);
+        cart = cart.filter((c) => c.book.id !== bookId);
+        renderCatalog();
+        renderCart();
+        syncAdminPanel();
+        showToast('ລຶບປື້ມອອກແລ້ວ', 'info');
+      } catch (err) {
+        showToast('ລຶບບໍ່ສຳເລັດ: ' + (err.message || err), 'warn');
+      }
+    }
+
+    async function saveStoreConfig() {
+      try {
+        const qrUrl = await uploadFileToCloudIfNeeded(pendingQrFile, 'qr', storeConfig.qrCodeDataUrl);
+        storeConfig = {
+          ...storeConfig,
+          storeName: document.getElementById('cfg-store-name').value.trim() || 'ຮ້ານປື້ມລາວອອນລາຍ',
+          whatsappNumber: document.getElementById('cfg-whatsapp').value.trim().replace(/[^0-9]/g, '') || '8562055512345',
+          bankName: document.getElementById('cfg-bank-name').value.trim(),
+          accountName: document.getElementById('cfg-account-name').value.trim(),
+          accountNumber: document.getElementById('cfg-account-number').value.trim(),
+          qrCodeDataUrl: qrUrl,
+          paymentInfo: document.getElementById('cfg-payment').value.trim(),
+        };
+        pendingQrFile = null;
+
+        if (isCloudEnabled()) {
+          const { error } = await supabaseClient.from('store_config').upsert({
+            id: 'store_config',
+            store_name: storeConfig.storeName,
+            whatsapp_number: storeConfig.whatsappNumber,
+            bank_name: storeConfig.bankName,
+            account_name: storeConfig.accountName,
+            account_number: storeConfig.accountNumber,
+            qr_code_url: storeConfig.qrCodeDataUrl,
+            payment_info: storeConfig.paymentInfo,
+          });
+          if (error) throw error;
+        }
+
+        await dbPut(STORE_CONFIG, storeConfig);
+        applyBranding();
+        renderCart();
+        syncAdminPanel();
+        showToast('ບັນທຶກການຕັ້ງຄ່າຮ້ານສຳເລັດ', 'success');
+      } catch (err) {
+        showToast('ບັນທຶກຕັ້ງຄ່າບໍ່ສຳເລັດ: ' + (err.message || err), 'warn');
+      }
+    }
+
+    function exportCatalogJSON() {
+      const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), storeConfig, books }, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `lao-bookstore-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('ສົ່ງອອກ JSON ສຳເລັດ', 'success');
+    }
+
+    function importCatalogJSON(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!parsed || !Array.isArray(parsed.books)) throw new Error('Invalid JSON');
+          await dbClear(STORE_BOOKS);
+          for (const b of parsed.books) await dbPut(STORE_BOOKS, b);
+          books = parsed.books;
+          if (parsed.storeConfig) {
+            storeConfig = { ...storeConfig, ...parsed.storeConfig, id: 'store_config' };
+            await dbPut(STORE_CONFIG, storeConfig);
+          }
+          applyBranding();
+          renderCatalog();
+          renderCart();
+          syncAdminPanel();
+          showToast('ນຳເຂົ້າ JSON ສຳເລັດ', 'success');
+        } catch (err) {
+          showToast('ນຳເຂົ້າບໍ່ສຳເລັດ: ' + err.message, 'warn');
+        } finally {
+          e.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
